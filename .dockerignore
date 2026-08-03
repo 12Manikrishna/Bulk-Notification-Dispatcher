@@ -1,0 +1,16 @@
+.git
+.gitignore
+.env
+.vscode
+.idea
+.DS_Store
+
+**/__pycache__
+**/*.pyc
+**/*.pyo
+
+.pytest_cache
+.coverage
+htmlcov
+media
+staticfiles
