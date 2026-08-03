@@ -1,6 +1,7 @@
 import os
 from pathlib import Path
-
+API_PAGE_SIZE = int(os.environ["API_PAGE_SIZE"])
+API_MAX_PAGE_SIZE = int(os.environ["API_MAX_PAGE_SIZE"])
 import dj_database_url
 
 
@@ -106,13 +107,16 @@ DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 
 REST_FRAMEWORK = {
-    "DEFAULT_FILTER_BACKENDS": [
-        "django_filters.rest_framework.DjangoFilterBackend",
-    ],
-    "DEFAULT_PAGINATION_CLASS": (
-        "rest_framework.pagination.PageNumberPagination"
-    ),
-    "PAGE_SIZE": 20,
+ "EXCEPTION_HANDLER": (
+ "apps.core.exceptions.api_exception_handler"
+ ),
+ "DEFAULT_FILTER_BACKENDS": [
+ "django_filters.rest_framework.DjangoFilterBackend",
+ ],
+ "DEFAULT_PAGINATION_CLASS": (
+ "apps.core.pagination.StandardPagination"
+ ),
+ "PAGE_SIZE": API_PAGE_SIZE,
 }
 
 
