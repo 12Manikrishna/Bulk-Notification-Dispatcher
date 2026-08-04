@@ -111,7 +111,74 @@ class CampaignNotDeletable(DomainError):
             },
         )
 
+class CampaignNotImportable(DomainError):
+    """Raised when recipients are uploaded to a non-draft campaign."""
 
+    code = "CAMPAIGN_NOT_IMPORTABLE"
+    status_code = status.HTTP_409_CONFLICT
+
+    def __init__(self, current_status: str):
+        super().__init__(
+        message=(
+        "Recipients can be imported only while "
+        "the campaign is in draft."
+        ),
+        details={
+        "current_status": current_status,
+        "required_status": "draft",
+        },
+        )
+
+
+class ActiveRecipientImportExists(DomainError):
+    """Raised when a campaign already has an active import."""
+
+    code = "ACTIVE_RECIPIENT_IMPORT_EXISTS"
+    status_code = status.HTTP_409_CONFLICT
+
+    def __init__(self, import_id):
+        super().__init__(
+        message=(
+        "This campaign already has a recipient "
+        "import being processed."
+        ),
+        details={
+        "import_id": str(import_id),
+        },
+        )
+
+
+class RecipientImportNotFound(DomainError):
+    """Raised when a recipient import does not exist."""
+
+    code = "RECIPIENT_IMPORT_NOT_FOUND"
+    status_code = status.HTTP_404_NOT_FOUND
+
+    def __init__(self, import_id):
+        super().__init__(
+        message="Recipient import was not found.",
+        details={
+        "import_id": str(import_id),
+        },
+        )
+
+
+class InvalidCSVUpload(DomainError):
+    """Raised when an uploaded CSV cannot be accepted."""
+
+    code = "INVALID_CSV_UPLOAD"
+    status_code = status.HTTP_400_BAD_REQUEST
+
+    def __init__(
+    self,
+    message: str,
+    *,
+    details=None,
+    ):
+        super().__init__(
+        message=message,
+        details=details,
+        )
 def _get_api_error_code(exc, response) -> str:
     """Return a stable application error code for a DRF exception."""
 
@@ -201,3 +268,71 @@ def api_exception_handler(exc, context):
         ),
         status=status.HTTP_500_INTERNAL_SERVER_ERROR,
     )
+
+class CampaignNotSendable(DomainError):
+    """Raised when a campaign cannot start delivery."""
+
+    code = "CAMPAIGN_NOT_SENDABLE"
+    status_code = status.HTTP_409_CONFLICT
+
+    def __init__(self, current_status: str):
+        super().__init__(
+            message=(
+                "Only a draft campaign can start delivery."
+            ),
+            details={
+                "current_status": current_status,
+                "required_status": "draft",
+            },
+        )
+
+
+class CampaignHasNoPendingRecipients(DomainError):
+    """Raised when a campaign has no recipients to send."""
+
+    code = "CAMPAIGN_HAS_NO_PENDING_RECIPIENTS"
+    status_code = status.HTTP_409_CONFLICT
+
+    def __init__(self):
+        super().__init__(
+            message=(
+                "The campaign has no pending recipients."
+            ),
+            details=None,
+        )
+
+
+class CampaignImportStillActive(DomainError):
+    """Raised when sending is attempted during an import."""
+
+    code = "CAMPAIGN_IMPORT_STILL_ACTIVE"
+    status_code = status.HTTP_409_CONFLICT
+
+    def __init__(self, import_id):
+        super().__init__(
+            message=(
+                "Campaign delivery cannot start while a "
+                "recipient import is still active."
+            ),
+            details={
+                "import_id": str(import_id),
+            },
+        )
+
+
+class CampaignNotCancellable(DomainError):
+    """Raised when a campaign cannot be cancelled."""
+
+    code = "CAMPAIGN_NOT_CANCELLABLE"
+    status_code = status.HTTP_409_CONFLICT
+
+    def __init__(self, current_status: str):
+        super().__init__(
+            message=(
+                "Only a sending campaign can be cancelled."
+            ),
+            details={
+                "current_status": current_status,
+                "required_status": "sending",
+            },
+        )

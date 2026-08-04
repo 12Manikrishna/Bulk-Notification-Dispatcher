@@ -1,0 +1,7 @@
+email,first_name,company
+alice@example.com,Alice,GALE
+bob@example.com,Bob,Acme
+invalid-email,Invalid,Acme
+alice@example.com,Duplicate,GALE
+carol@example.com,Carol,Example
+,Missing,Example

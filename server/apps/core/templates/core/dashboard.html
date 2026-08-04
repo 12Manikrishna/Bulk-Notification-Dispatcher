@@ -1,0 +1,1030 @@
+{% load static %}
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+ <meta charset="UTF-8">
+
+ <meta
+ name="viewport"
+ content="width=device-width, initial-scale=1.0"
+ >
+
+ <meta
+ name="description"
+ content="Bulk Notification Dispatcher campaign dashboard"
+ >
+
+ <title>Bulk Notification Dispatcher</title>
+
+ <link
+ rel="stylesheet"
+ href="{% static 'core/css/dashboard.css' %}"
+ >
+</head>
+
+<body>
+ <div class="application-shell">
+ <aside class="sidebar">
+ <div class="brand">
+ <div class="brand-icon" aria-hidden="true">
+ B
+ </div>
+
+ <div>
+ <h1>Bulk Dispatcher</h1>
+ <p>Notification management</p>
+ </div>
+ </div>
+
+ <nav
+ class="navigation"
+ aria-label="Primary navigation"
+ >
+ <button
+ id="nav-campaigns"
+ class="navigation-item active"
+ type="button"
+ aria-controls="campaigns-section"
+ >
+ <span aria-hidden="true">▦</span>
+ <span>Campaigns</span>
+ </button>
+
+ <button
+ id="nav-recipient-imports"
+ class="navigation-item"
+ type="button"
+ aria-controls="recipient-imports-section"
+ >
+ <span aria-hidden="true">⇧</span>
+ <span>Recipient imports</span>
+ </button>
+
+<button
+ id="nav-deliveries"
+ class="navigation-item"
+ type="button"
+ aria-controls="deliveries-section"
+>
+ <span aria-hidden="true">✉</span>
+ <span>Deliveries</span>
+</button>
+
+ <button
+ class="navigation-item navigation-disabled"
+ type="button"
+ disabled
+ title="Available after reporting is implemented"
+ >
+ <span aria-hidden="true">▥</span>
+ <span>Reports</span>
+ </button>
+ </nav>
+
+ <div class="sidebar-footer">
+ <div class="service-status">
+ <span
+ id="service-status-indicator"
+ class="status-indicator status-checking"
+ ></span>
+
+ <div>
+ <strong id="service-status-text">
+ Checking service
+ </strong>
+
+ <small>Django REST API</small>
+ </div>
+ </div>
+
+ <a
+ class="mailhog-link"
+ href="http://localhost:8025"
+ target="_blank"
+ rel="noopener noreferrer"
+ >
+ Open MailHog ↗
+ </a>
+ </div>
+ </aside>
+
+ <main class="main-content">
+ <!-- Campaigns view -->
+ <section
+ id="campaigns-section"
+ class="dashboard-section"
+ >
+ <header class="page-header">
+ <div>
+ <p class="eyebrow">
+ Campaign management
+ </p>
+
+ <h2>Campaigns</h2>
+
+ <p class="page-description">
+ Create and manage templated
+ notification campaigns.
+ </p>
+ </div>
+
+ <button
+ id="create-campaign-button"
+ class="button button-primary"
+ type="button"
+ >
+ <span aria-hidden="true">＋</span>
+ New campaign
+ </button>
+ </header>
+
+ <section
+ class="statistics-grid"
+ aria-label="Campaign summary"
+ >
+ <article class="statistic-card">
+ <span class="statistic-label">
+ All campaigns
+ </span>
+
+ <strong id="all-count">—</strong>
+ </article>
+
+ <article class="statistic-card">
+ <span class="statistic-label">
+ Draft
+ </span>
+
+ <strong id="draft-count">—</strong>
+ </article>
+
+ <article class="statistic-card">
+ <span class="statistic-label">
+ Sending
+ </span>
+
+ <strong id="sending-count">—</strong>
+ </article>
+
+ <article class="statistic-card">
+ <span class="statistic-label">
+ Completed
+ </span>
+
+ <strong id="completed-count">—</strong>
+ </article>
+
+ <article class="statistic-card">
+ <span class="statistic-label">
+ Failed
+ </span>
+
+ <strong id="failed-count">—</strong>
+ </article>
+
+ <article class="statistic-card">
+ <span class="statistic-label">
+ Cancelled
+ </span>
+
+ <strong id="cancelled-count">—</strong>
+ </article>
+ </section>
+
+ <section class="campaign-panel">
+ <div class="panel-toolbar">
+ <div>
+ <h3>Campaign list</h3>
+
+ <p>
+ Edit and delete operations are available
+ only for draft campaigns.
+ </p>
+ </div>
+
+ <div class="filter-group">
+ <label for="status-filter">
+ Status
+ </label>
+
+ <select id="status-filter">
+ <option value="">
+ All statuses
+ </option>
+
+ <option value="draft">
+ Draft
+ </option>
+
+ <option value="sending">
+ Sending
+ </option>
+
+ <option value="completed">
+ Completed
+ </option>
+
+ <option value="failed">
+ Failed
+ </option>
+
+ <option value="cancelled">
+ Cancelled
+ </option>
+ </select>
+
+ <label for="page-size-filter">
+ Page size
+ </label>
+
+ <select id="page-size-filter">
+ <option value="5">5</option>
+
+ <option value="10" selected>
+ 10
+ </option>
+
+ <option value="20">20</option>
+ <option value="50">50</option>
+ </select>
+
+ <button
+ id="refresh-button"
+ class="button button-secondary"
+ type="button"
+ >
+ Refresh
+ </button>
+ </div>
+ </div>
+
+ <div
+ id="campaign-loading"
+ class="loading-state"
+ role="status"
+ >
+ <div class="spinner"></div>
+ <p>Loading campaigns…</p>
+ </div>
+
+ <div
+ id="campaign-error"
+ class="message message-error hidden"
+ role="alert"
+ ></div>
+
+ <div
+ id="campaign-empty"
+ class="empty-state hidden"
+ >
+ <div
+ class="empty-icon"
+ aria-hidden="true"
+ >
+ ✉
+ </div>
+
+ <h3>No campaigns found</h3>
+
+ <p>
+ Create your first campaign or select
+ another status filter.
+ </p>
+
+ <button
+ id="empty-create-button"
+ class="button button-primary"
+ type="button"
+ >
+ Create campaign
+ </button>
+ </div>
+
+ <div
+ id="campaign-table-wrapper"
+ class="table-wrapper hidden"
+ >
+ <table class="campaign-table">
+ <thead>
+ <tr>
+ <th>Campaign</th>
+ <th>Subject</th>
+ <th>Status</th>
+ <th>Created</th>
+
+ <th class="actions-column">
+ Actions
+ </th>
+ </tr>
+ </thead>
+
+ <tbody id="campaign-table-body"></tbody>
+ </table>
+ </div>
+
+ <footer
+ id="pagination-container"
+ class="pagination hidden"
+ >
+ <p id="pagination-summary"></p>
+
+ <div class="pagination-actions">
+ <button
+ id="previous-page-button"
+ class="button button-secondary"
+ type="button"
+ >
+ Previous
+ </button>
+
+ <span id="pagination-page"></span>
+
+ <button
+ id="next-page-button"
+ class="button button-secondary"
+ type="button"
+ >
+ Next
+ </button>
+ </div>
+ </footer>
+ </section>
+ </section>
+
+ <!-- Recipient imports view -->
+ <section
+ id="recipient-imports-section"
+ class="dashboard-section"
+ hidden
+ >
+ <header class="page-header">
+ <div>
+ <p class="eyebrow">
+ Recipient ingestion
+ </p>
+
+ <h2>Recipient imports</h2>
+
+ <p class="page-description">
+ Upload a UTF-8 CSV containing an
+ <code>email</code> column.
+ </p>
+ </div>
+ </header>
+
+ <div class="dashboard-card">
+ <h3>Upload recipient CSV</h3>
+
+ <form
+ id="recipient-import-form"
+ enctype="multipart/form-data"
+ >
+ {% csrf_token %}
+
+ <div class="form-group">
+ <label for="recipient-import-campaign">
+ Draft campaign
+ </label>
+
+ <select
+ id="recipient-import-campaign"
+ name="campaign_id"
+ required
+ >
+ <option value="">
+ Select a draft campaign
+ </option>
+ </select>
+ </div>
+
+ <div class="form-group">
+ <label for="recipient-import-file">
+ CSV file
+ </label>
+
+ <input
+ id="recipient-import-file"
+ name="file"
+ type="file"
+ accept=".csv,text/csv"
+ required
+ >
+
+ <small>
+ The CSV must contain an
+ <code>email</code> column.
+ </small>
+ </div>
+
+ <button
+ id="recipient-import-submit"
+ type="submit"
+ class="button button-primary"
+ >
+ Upload and process CSV
+ </button>
+ </form>
+
+ <div
+ id="recipient-import-message"
+ role="status"
+ aria-live="polite"
+ ></div>
+ </div>
+
+ <div
+ id="recipient-import-progress"
+ class="dashboard-card"
+ hidden
+ >
+ <h3>Current import</h3>
+
+ <dl class="import-summary">
+ <div>
+ <dt>Status</dt>
+
+ <dd id="current-import-status">
+ —
+ </dd>
+ </div>
+
+ <div>
+ <dt>Total rows</dt>
+
+ <dd id="current-import-total">
+ 0
+ </dd>
+ </div>
+
+ <div>
+ <dt>Accepted</dt>
+
+ <dd id="current-import-accepted">
+ 0
+ </dd>
+ </div>
+
+ <div>
+ <dt>Rejected</dt>
+
+ <dd id="current-import-rejected">
+ 0
+ </dd>
+ </div>
+ </dl>
+
+ <p
+ id="current-import-error"
+ class="error-message"
+ hidden
+ ></p>
+ </div>
+
+ <div class="dashboard-card">
+ <div class="card-header">
+ <h3>Import history</h3>
+
+ <button
+ id="refresh-import-history"
+ type="button"
+ class="button button-secondary"
+ >
+ Refresh
+ </button>
+ </div>
+
+ <div class="table-wrapper">
+ <table class="campaign-table">
+ <thead>
+ <tr>
+ <th>File</th>
+ <th>Status</th>
+ <th>Total</th>
+ <th>Accepted</th>
+ <th>Rejected</th>
+ <th>Created</th>
+ <th>Details</th>
+ </tr>
+ </thead>
+
+ <tbody
+ id="recipient-import-history-body"
+ >
+ <tr>
+ <td colspan="7">
+ Select a campaign to
+ view imports.
+ </td>
+ </tr>
+ </tbody>
+ </table>
+ </div>
+ </div>
+
+ <div
+ id="rejected-rows-panel"
+ class="dashboard-card"
+ hidden
+ >
+ <h3>Rejected rows</h3>
+
+ <div class="table-wrapper">
+ <table class="campaign-table">
+ <thead>
+ <tr>
+ <th>CSV row</th>
+ <th>Email</th>
+ <th>Reason</th>
+ </tr>
+ </thead>
+
+ <tbody id="rejected-rows-body"></tbody>
+ </table>
+ </div>
+ </div>
+ </section>
+ <section
+ id="deliveries-section"
+ class="dashboard-section"
+ hidden
+>
+ <header class="page-header">
+ <div>
+ <p class="eyebrow">Campaign delivery</p>
+ <h2>Deliveries</h2>
+
+ <p class="page-description">
+ Send personalized campaign emails and monitor
+ recipient delivery status.
+ </p>
+ </div>
+
+ <a
+ class="button button-secondary"
+ href="http://localhost:8025"
+ target="_blank"
+ rel="noopener noreferrer"
+ >
+ Open MailHog ↗
+ </a>
+ </header>
+
+ <div class="dashboard-card">
+ <div class="form-group">
+ <label for="delivery-campaign-select">
+ Campaign
+ </label>
+
+ <select
+ id="delivery-campaign-select"
+ required
+ >
+ <option value="">
+ Select a campaign
+ </option>
+ </select>
+ </div>
+
+ <div
+ id="delivery-message"
+ role="status"
+ aria-live="polite"
+ ></div>
+ </div>
+
+ <div
+ id="delivery-summary"
+ class="dashboard-card"
+ hidden
+ >
+ <div class="card-header">
+ <div>
+ <h3 id="delivery-campaign-name">
+ Campaign delivery
+ </h3>
+
+ <p>
+ Status:
+ <strong id="delivery-campaign-status">
+ —
+ </strong>
+ </p>
+ </div>
+
+ <div class="delivery-actions">
+ <button
+ id="send-campaign-button"
+ class="button button-primary"
+ type="button"
+ >
+ Send campaign
+ </button>
+
+ <button
+ id="cancel-campaign-button"
+ class="button button-danger"
+ type="button"
+ hidden
+ >
+ Cancel campaign
+ </button>
+
+ <button
+ id="refresh-delivery-button"
+ class="button button-secondary"
+ type="button"
+ >
+ Refresh
+ </button>
+ </div>
+ </div>
+
+ <div class="delivery-statistics-grid">
+ <article class="statistic-card">
+ <span class="statistic-label">
+ Total recipients
+ </span>
+
+ <strong id="delivery-total">0</strong>
+ </article>
+
+ <article class="statistic-card">
+ <span class="statistic-label">
+ Pending
+ </span>
+
+ <strong id="delivery-pending">0</strong>
+ </article>
+
+ <article class="statistic-card">
+ <span class="statistic-label">
+ Sent
+ </span>
+
+ <strong id="delivery-sent">0</strong>
+ </article>
+
+ <article class="statistic-card">
+ <span class="statistic-label">
+ Failed
+ </span>
+
+ <strong id="delivery-failed">0</strong>
+ </article>
+
+ <article class="statistic-card">
+ <span class="statistic-label">
+ Completion
+ </span>
+
+ <strong id="delivery-completion">0%</strong>
+ </article>
+ </div>
+
+ <div class="delivery-progress-track">
+ <div
+ id="delivery-progress-bar"
+ class="delivery-progress-bar"
+ style="width: 0%"
+ ></div>
+ </div>
+
+ <p
+ id="delivery-failure-reason"
+ class="error-message"
+ hidden
+ ></p>
+ </div>
+
+ <div class="dashboard-card">
+ <div class="card-header">
+ <h3>Recipient delivery status</h3>
+ </div>
+
+ <div class="table-wrapper">
+ <table class="campaign-table">
+ <thead>
+ <tr>
+ <th>Email</th>
+ <th>Status</th>
+ <th>Attempts</th>
+ <th>Last attempt</th>
+ <th>Sent at</th>
+ <th>Error</th>
+ </tr>
+ </thead>
+
+ <tbody id="delivery-recipient-body">
+ <tr>
+ <td colspan="6">
+ Select a campaign to view recipients.
+ </td>
+ </tr>
+ </tbody>
+ </table>
+ </div>
+ </div>
+</section>
+ </main>
+ </div>
+
+ <!-- Campaign create/edit dialog -->
+ <dialog
+ id="campaign-form-dialog"
+ class="dialog"
+ >
+ <form
+ id="campaign-form"
+ method="dialog"
+ >
+ <div class="dialog-header">
+ <div>
+ <p
+ class="eyebrow"
+ id="campaign-form-eyebrow"
+ >
+ New campaign
+ </p>
+
+ <h2 id="campaign-form-title">
+ Create campaign
+ </h2>
+ </div>
+
+ <button
+ class="dialog-close"
+ type="button"
+ data-close-dialog="campaign-form-dialog"
+ aria-label="Close dialog"
+ >
+ ×
+ </button>
+ </div>
+
+ <div
+ id="campaign-form-error"
+ class="message message-error hidden"
+ role="alert"
+ ></div>
+
+ <input
+ id="campaign-id"
+ type="hidden"
+ >
+
+ <div class="form-field">
+ <label for="campaign-name">
+ Campaign name
+ </label>
+
+ <input
+ id="campaign-name"
+ name="name"
+ type="text"
+ maxlength="255"
+ required
+ placeholder="Example: August welcome campaign"
+ >
+
+ <small>
+ A descriptive internal name for this campaign.
+ </small>
+ </div>
+
+ <div class="form-field">
+ <label for="campaign-subject">
+ Email subject
+ </label>
+
+ <input
+ id="campaign-subject"
+ name="subject"
+ type="text"
+ maxlength="255"
+ required
+ placeholder="Welcome, {% templatetag openvariable %}first_name{% templatetag closevariable %}!"
+ >
+ </div>
+
+ <div class="form-field">
+ <label for="campaign-body-template">
+ Body template
+ </label>
+
+ <textarea
+ id="campaign-body-template"
+ name="body_template"
+ rows="8"
+ required
+ placeholder="Hello {% templatetag openvariable %}first_name{% templatetag closevariable %}, welcome to {% templatetag openvariable %}company{% templatetag closevariable %}."
+ ></textarea>
+
+ <small>
+ Placeholder example:
+ <code>{% templatetag openvariable %}first_name{% templatetag closevariable %}</code>
+ </small>
+ </div>
+
+ <div class="dialog-actions">
+ <button
+ class="button button-secondary"
+ type="button"
+ data-close-dialog="campaign-form-dialog"
+ >
+ Cancel
+ </button>
+
+ <button
+ id="campaign-submit-button"
+ class="button button-primary"
+ type="submit"
+ >
+ Create campaign
+ </button>
+ </div>
+ </form>
+ </dialog>
+
+ <!-- Campaign details dialog -->
+ <dialog
+ id="campaign-detail-dialog"
+ class="dialog"
+ >
+ <div class="dialog-header">
+ <div>
+ <p class="eyebrow">
+ Campaign details
+ </p>
+
+ <h2 id="detail-name">
+ Campaign
+ </h2>
+ </div>
+
+ <button
+ class="dialog-close"
+ type="button"
+ data-close-dialog="campaign-detail-dialog"
+ aria-label="Close dialog"
+ >
+ ×
+ </button>
+ </div>
+
+ <div
+ id="campaign-detail-error"
+ class="message message-error hidden"
+ role="alert"
+ ></div>
+
+ <dl
+ id="campaign-detail-content"
+ class="detail-list"
+ >
+ <div>
+ <dt>ID</dt>
+ <dd id="detail-id"></dd>
+ </div>
+
+ <div>
+ <dt>Status</dt>
+ <dd id="detail-status"></dd>
+ </div>
+
+ <div>
+ <dt>Subject</dt>
+ <dd id="detail-subject"></dd>
+ </div>
+
+ <div class="detail-full-width">
+ <dt>Body template</dt>
+
+ <dd>
+ <pre id="detail-body-template"></pre>
+ </dd>
+ </div>
+
+ <div>
+ <dt>Created</dt>
+ <dd id="detail-created-at"></dd>
+ </div>
+
+ <div>
+ <dt>Updated</dt>
+ <dd id="detail-updated-at"></dd>
+ </div>
+
+ <div>
+ <dt>Started</dt>
+ <dd id="detail-started-at"></dd>
+ </div>
+
+ <div>
+ <dt>Completed</dt>
+ <dd id="detail-completed-at"></dd>
+ </div>
+
+ <div>
+ <dt>Failed</dt>
+ <dd id="detail-failed-at"></dd>
+ </div>
+
+ <div>
+ <dt>Cancelled</dt>
+ <dd id="detail-cancelled-at"></dd>
+ </div>
+
+ <div class="detail-full-width">
+ <dt>Failure reason</dt>
+ <dd id="detail-failure-reason"></dd>
+ </div>
+ </dl>
+
+ <div class="dialog-actions">
+ <button
+ class="button button-secondary"
+ type="button"
+ data-close-dialog="campaign-detail-dialog"
+ >
+ Close
+ </button>
+ </div>
+ </dialog>
+
+ <!-- Delete confirmation dialog -->
+ <dialog
+ id="delete-dialog"
+ class="dialog dialog-small"
+ >
+ <div class="dialog-header">
+ <div>
+ <p class="eyebrow eyebrow-danger">
+ Delete campaign
+ </p>
+
+ <h2>Confirm deletion</h2>
+ </div>
+
+ <button
+ class="dialog-close"
+ type="button"
+ data-close-dialog="delete-dialog"
+ aria-label="Close dialog"
+ >
+ ×
+ </button>
+ </div>
+
+ <p>
+ Are you sure you want to delete
+ <strong id="delete-campaign-name"></strong>?
+ </p>
+
+ <p class="danger-description">
+ This action permanently deletes the campaign
+ and its related records.
+ </p>
+
+ <div
+ id="delete-error"
+ class="message message-error hidden"
+ role="alert"
+ ></div>
+
+ <div class="dialog-actions">
+ <button
+ class="button button-secondary"
+ type="button"
+ data-close-dialog="delete-dialog"
+ >
+ Cancel
+ </button>
+
+ <button
+ id="confirm-delete-button"
+ class="button button-danger"
+ type="button"
+ >
+ Delete campaign
+ </button>
+ </div>
+ </dialog>
+
+ <div
+ id="toast"
+ class="toast hidden"
+ role="status"
+ aria-live="polite"
+ ></div>
+
+ <script src="{% static 'core/js/dashboard.js' %}"></script>
+
+ <script
+ src="{% static 'core/js/recipient-imports.js' %}"
+ ></script>
+ <script
+ src="{% static 'core/js/delivery.js' %}?v=1"
+></script>
+</body>
+</html>

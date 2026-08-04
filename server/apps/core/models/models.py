@@ -185,7 +185,8 @@ class RecipientImport(models.Model):
         on_delete=models.CASCADE,
     )
     uploaded_file = models.FileField(
-        upload_to=recipient_import_upload_path,
+    upload_to=recipient_import_upload_path,
+    max_length=500,
     )
     original_filename = models.CharField(
         max_length=255,
